@@ -1,0 +1,46 @@
+#!/usr/bin/env lua
+local dir = arg[0]:match("^(.*)/bin/[^/]*$") or "."
+package.path = dir .. "/?.lua;" .. dir .. "/?/init.lua;" .. package.path
+local M = require("call_length_bands")
+
+local USAGE = "usage: call-length-bands calls.csv [--edges 30,120,300,600]\nCSV columns: call_id, rep, seconds. --edges is a comma list of strictly increasing positive whole seconds (default 30,120,300,600, set by you). More: https://www.onegtmlab.dev/tool-directory/sourcing/cognism\n"
+local function fail(msg, usage)
+  io.stderr:write("error: " .. msg .. "\n")
+  if usage then io.stderr:write(USAGE) end
+  os.exit(1)
+end
+
+if arg[1] == "-h" or arg[1] == "--help" or #arg == 0 then
+  io.stderr:write(USAGE)
+  os.exit(#arg == 0 and 2 or 0)
+end
+
+local pos, edges_text = {}, M.DEFAULT_EDGES
+local i = 1
+while i <= #arg do
+  local a = arg[i]
+  if a == "--edges" then
+    i = i + 1
+    if arg[i] == nil then fail("--edges needs a value (for example 30,120,300,600)", true) end
+    edges_text = arg[i]
+  elseif a:match("^%-%-edges=") then
+    edges_text = a:sub(9)
+  elseif a:match("^%-") then
+    fail("unknown option " .. a, true)
+  else
+    pos[#pos + 1] = a
+  end
+  i = i + 1
+end
+if #pos ~= 1 then fail("expected one CSV file", true) end
+
+local ok, edges = pcall(M.parse_edges, edges_text)
+if not ok then fail(tostring(edges), true) end
+
+local f, err = io.open(pos[1], "r")
+if not f then fail(tostring(err)) end
+local text = f:read("a"); f:close()
+if text == nil then fail("cannot read " .. pos[1]) end
+local ok2, res = pcall(M.analyze, text, edges)
+if not ok2 then fail(tostring(res)) end
+io.write(M.render(res))

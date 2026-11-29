@@ -1,0 +1,10 @@
+{
+  "name": "call-length-bands",
+  "description": "Lua rock and CLI: call counts per length band, total talk time, median and p90 per rep, from a CSV of seconds.",
+  "sidebar": [
+    {
+      "title": "Overview",
+      "href": "/"
+    }
+  ]
+}
